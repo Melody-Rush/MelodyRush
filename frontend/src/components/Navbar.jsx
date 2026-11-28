@@ -65,32 +65,35 @@ function Navbar({ totalUnidadesCarrito }) {
       </header>
 
       {/* BARRA DE ACCESO CON PERSISTENCIA DE SESIÓN */}
-      <div className="acceso">
+      <div className="acceso" style={{ gap: '12px' }}>
         {usuario ? (
           <>
-            <span style={{ fontWeight: 'bold', color: '#1e1b4b' }}>
-              👤 {usuario.first_name || usuario.username} ({usuario.rol || 'CLIENTE'})
+            <span style={{ color: '#1e1b4b', fontWeight: '500' }}>
+              🎵 ¿Cuál es el ritmo de hoy, <strong>{usuario.first_name || usuario.username}</strong>?
             </span>
             {esGestion && (
               <>
-                <span>|</span>
-                <Link to="/admin" style={{ color: '#a855f7', fontWeight: 'bold' }}>
+                <span style={{ color: '#94a3b8' }}>|</span>
+                <Link to="/admin" style={{ color: '#6b21a8', fontWeight: '600', textDecoration: 'none' }}>
                   Panel Gestión
                 </Link>
               </>
             )}
-            <span>|</span>
+            <span style={{ color: '#94a3b8' }}>|</span>
             <button
               onClick={handleCerrarSesion}
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#ef4444',
-                fontWeight: 'bold',
+                color: '#1f2937',
+                fontWeight: '600',
                 cursor: 'pointer',
                 padding: 0,
                 fontSize: 'inherit',
+                transition: 'color 0.2s ease',
               }}
+              onMouseOver={(e) => (e.target.style.color = '#6b21a8')}
+              onMouseOut={(e) => (e.target.style.color = '#1f2937')}
             >
               Cerrar sesión
             </button>
