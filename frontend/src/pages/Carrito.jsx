@@ -31,7 +31,7 @@ function Carrito({ carrito, eliminarDelCarrito, cambiarCantidad, vaciarCarrito, 
       const payload = {
         direccion_envio: direccionEnvio.trim() || 'Retiro en tienda / Por confirmar',
         items: carrito.map((item) => ({
-          producto: item.id,
+          producto_id: item.id,
           cantidad: item.cantidad || 1,
         })),
       };
@@ -39,15 +39,15 @@ function Carrito({ carrito, eliminarDelCarrito, cambiarCantidad, vaciarCarrito, 
       const res = await api.post('/boletas/', payload);
       const boletaCreada = res.data;
 
-      setProcesando(false);
-      setPagoExitoso(true);
-
+      const totalFinal = Number(boletaCreada.total) || total;
       const resumenCompra = {
         ordenId: `MR-${boletaCreada.id}`,
-        fecha: new Date(boletaCreada.fecha).toLocaleDateString('es-CL'),
+        fecha: boletaCreada.fecha
+          ? new Date(boletaCreada.fecha).toLocaleDateString('es-CL')
+          : new Date().toLocaleDateString('es-CL'),
         productos: [...carrito],
-        total: Number(boletaCreada.total),
-        envioGratis: Number(boletaCreada.total) >= MONTO_ENVIO_GRATIS,
+        total: totalFinal,
+        envioGratis: totalFinal >= MONTO_ENVIO_GRATIS,
       };
       localStorage.setItem('ultimaCompra', JSON.stringify(resumenCompra));
 
@@ -55,15 +55,16 @@ function Carrito({ carrito, eliminarDelCarrito, cambiarCantidad, vaciarCarrito, 
         recargarProductos();
       }
 
-      setTimeout(() => {
-        vaciarCarrito();
-        navigate('/confirmacion-pago');
-      }, 1200);
+      setProcesando(false);
+      setPagoExitoso(true);
+      vaciarCarrito();
+      navigate('/confirmacion-pago');
     } catch (err) {
       setProcesando(false);
       console.error('Error al procesar boleta:', err);
+      const detalleError = err.response?.data?.error || err.response?.data?.detail;
       const msj =
-        err.response?.data?.error ||
+        detalleError ||
         (err.response?.status === 401
           ? 'Tu sesión expiró. Inicia sesión nuevamente.'
           : 'No se pudo procesar la compra. Verifica el stock disponible.');
