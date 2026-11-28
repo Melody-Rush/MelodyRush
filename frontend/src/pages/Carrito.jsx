@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../api/axiosConfig';
 
-const API_URL = process.env.REACT_APP_API_URL || 'https://melodyrush.onrender.com';
-
 const MONTO_ENVIO_GRATIS = 45000;
 
 function Carrito({ carrito, eliminarDelCarrito, cambiarCantidad, vaciarCarrito, recargarProductos }) {
@@ -16,10 +14,31 @@ function Carrito({ carrito, eliminarDelCarrito, cambiarCantidad, vaciarCarrito, 
   const total = carrito.reduce((sum, item) => sum + (Number(item.price) * (item.cantidad || 1)), 0);
   const faltanteEnvio = MONTO_ENVIO_GRATIS - total;
   const porcentajeEnvio = Math.min(100, (total / MONTO_ENVIO_GRATIS) * 100);
-  const handleProcesarPago = () => {
+
+  const handleProcesarPago = async () => {
     if (carrito.length === 0) return;
+    setErrorPago('');
+
+    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+    if (!token) {
+      alert('Debes iniciar sesión para completar tu compra.');
+      navigate('/login');
+      return;
+    }
+
     setProcesando(true);
-    setTimeout(() => {
+    try {
+      const payload = {
+        direccion_envio: direccionEnvio.trim() || 'Retiro en tienda / Por confirmar',
+        items: carrito.map((item) => ({
+          producto: item.id,
+          cantidad: item.cantidad || 1,
+        })),
+      };
+
+      const res = await api.post('/boletas/', payload);
+      const boletaCreada = res.data;
+
       setProcesando(false);
       setPagoExitoso(true);
 
