@@ -1,40 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api/axiosConfig';
 import SidebarAdmin from '../components/SidebarAdmin';
 import './css/Admin.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'https://melodyrush.onrender.com';
 
 function ListarU() {
   const [usuarios, setUsuarios] = useState([]);
   const navigate = useNavigate();
 
-  // Obtener los usuarios de la base de datos al cargar el componente
   useEffect(() => {
-    axios.get(`${API_URL}/api/usuarios/`)
-      .then(res => {
-        setUsuarios(res.data);
-      })
-      .catch(err => console.error('Error al cargar usuarios de la BD:', err));
+    api.get('/usuarios/')
+      .then((res) => setUsuarios(res.data))
+      .catch((err) => console.error('Error al cargar usuarios:', err));
   }, []);
 
   const eliminarUsuario = (id) => {
     if (window.confirm('¿Deseas eliminar este usuario de la base de datos?')) {
-      axios.delete(`${API_URL}/api/usuarios/${id}/`)
+      api.delete(`/usuarios/${id}/`)
         .then(() => {
-          // Filtrar la lista actual para remover el usuario eliminado
-          const nuevaLista = usuarios.filter((u) => u.id !== id);
-          setUsuarios(nuevaLista);
+          setUsuarios(usuarios.filter((u) => u.id !== id));
           alert('Usuario eliminado correctamente.');
         })
-        .catch(err => console.error('Error al eliminar:', err));
+        .catch((err) => console.error('Error al eliminar:', err));
     }
-  };
-
-  const editarUsuario = (id) => {
-    // Ya no usamos localStorage, pasamos el ID real de la base de datos por la URL
-    navigate(`/admin/usuarios/editar/${id}`);
   };
 
   return (
@@ -42,7 +30,7 @@ function ListarU() {
       <SidebarAdmin />
       <div className="contenedor-pri">
         <header>
-          <h1>LISTADO DE USUARIOS</h1>
+          <h1>LISTADO DE USUARIOS Y ROLES</h1>
           <Link to="/admin/usuarios/agregar" className="btn-auth" style={{ width: 'auto', margin: 0, padding: '10px 20px' }}>
             + Agregar Usuario
           </Link>
@@ -56,6 +44,7 @@ function ListarU() {
                 <th>RUN</th>
                 <th>Nombre</th>
                 <th>Correo</th>
+                <th>Rol</th>
                 <th>Región / Comuna</th>
                 <th>Acciones</th>
               </tr>
@@ -63,7 +52,7 @@ function ListarU() {
             <tbody>
               {usuarios.length === 0 ? (
                 <tr>
-                  <td colSpan="5" style={{ textAlign: 'center', padding: '20px' }}>
+                  <td colSpan="6" style={{ textAlign: 'center', padding: '20px' }}>
                     No hay usuarios registrados en la base de datos.
                   </td>
                 </tr>
@@ -73,9 +62,21 @@ function ListarU() {
                     <td>{u.run}</td>
                     <td>{u.nombre} {u.apellidos}</td>
                     <td>{u.correo}</td>
+                    <td>
+                      <span style={{
+                        padding: '4px 10px',
+                        borderRadius: '12px',
+                        fontSize: '0.8rem',
+                        fontWeight: 'bold',
+                        backgroundColor: u.rol === 'ADMIN' ? '#ede9fe' : u.rol === 'VENDEDOR' ? '#fef3c7' : '#e0f2fe',
+                        color: u.rol === 'ADMIN' ? '#6d28d9' : u.rol === 'VENDEDOR' ? '#b45309' : '#0369a1'
+                      }}>
+                        {u.rol || 'CLIENTE'}
+                      </span>
+                    </td>
                     <td>{u.region} / {u.comuna}</td>
                     <td>
-                      <button onClick={() => editarUsuario(u.id)} className="btn-accion-editar">
+                      <button onClick={() => navigate(`/admin/usuarios/editar/${u.id}`)} className="btn-accion-editar">
                         Editar
                       </button>
                       <button onClick={() => eliminarUsuario(u.id)} className="btn-accion-eliminar">

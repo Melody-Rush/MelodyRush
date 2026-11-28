@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
-import axios from 'axios';
+import api from './api/axiosConfig';
 import './App.css';
 
 // Componentes Reutilizables
@@ -8,7 +8,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import RutaProtegidaAdmin from './components/RutaProtegidaAdmin';
 import MusicaFondo from './components/MusicaFondo';
-import Toast from './components/Toast'; // IMPORTADO TOAST
+import Toast from './components/Toast';
 
 // Páginas Públicas (Cliente)
 import Home from './pages/Home';
@@ -22,7 +22,7 @@ import Login from './pages/Login';
 import Registro from './pages/Registro';
 import ConfirmacionPago from './pages/ConfirmacionPago';
 
-// Páginas Administrador
+// Páginas Gestión (Administrador y Vendedor)
 import HomeAd from './pages/HomeAd';
 import ListarProductos from './pages/ListarProductos';
 import AgregarProductos from './pages/AgregarProductos';
@@ -30,14 +30,11 @@ import EditarProductos from './pages/EditarProductos';
 import ListarU from './pages/ListarU';
 import AgregarU from './pages/AgregarU';
 import EditarU from './pages/EditarU';
-
-const API_URL = process.env.REACT_APP_API_URL || 'https://melodyrush.onrender.com';
+import ListarBoletas from './pages/ListarBoletas';
 
 function App() {
   const [productos, setProductos] = useState([]);
   const [carrito, setCarrito] = useState([]);
-  
-  // ESTADOS PARA LA NOTIFICACIÓN TOAST
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
 
@@ -52,23 +49,20 @@ function App() {
   };
 
   const cargarProductos = () => {
-    axios.get(`${API_URL}/api/productos/`)
-      .then(res => setProductos(res.data))
-      .catch(err => console.error('Error al cargar productos de la API:', err));
+    api.get('/productos/')
+      .then((res) => setProductos(res.data))
+      .catch((err) => console.error('Error al cargar productos de la API:', err));
   };
 
   useEffect(() => {
     cargarProductos();
   }, []);
 
-  // ============================================================
-  // FUNCIONES PARA CONTROLAR EL CARRITO CON TOAST
-  // ============================================================
   const agregarAlCarrito = (producto) => {
-    setCarrito(prevCarrito => {
-      const existe = prevCarrito.find(item => item.id === producto.id);
+    setCarrito((prevCarrito) => {
+      const existe = prevCarrito.find((item) => item.id === producto.id);
       if (existe) {
-        return prevCarrito.map(item =>
+        return prevCarrito.map((item) =>
           item.id === producto.id
             ? { ...item, cantidad: (item.cantidad || 1) + 1 }
             : item
@@ -76,13 +70,11 @@ function App() {
       }
       return [...prevCarrito, { ...producto, cantidad: 1 }];
     });
-    
-    // Notificación Toast en lugar de alert()
     mostrarNotificacion(`¡${producto.name || 'Producto'} añadido al carrito! 🛒`);
   };
 
   const eliminarDelCarrito = (id) => {
-    setCarrito(prevCarrito => prevCarrito.filter(item => item.id !== id));
+    setCarrito((prevCarrito) => prevCarrito.filter((item) => item.id !== id));
     mostrarNotificacion('Producto eliminado del carrito 🗑️');
   };
 
@@ -91,8 +83,8 @@ function App() {
       eliminarDelCarrito(id);
       return;
     }
-    setCarrito(prevCarrito =>
-      prevCarrito.map(item =>
+    setCarrito((prevCarrito) =>
+      prevCarrito.map((item) =>
         item.id === id ? { ...item, cantidad: nuevaCantidad } : item
       )
     );
@@ -110,11 +102,14 @@ function App() {
       <Routes>
         <Route path="/admin" element={<RutaProtegidaAdmin><HomeAd /></RutaProtegidaAdmin>} />
         <Route path="/admin/productos" element={<RutaProtegidaAdmin><ListarProductos productos={productos} recargarProductos={cargarProductos} /></RutaProtegidaAdmin>} />
-        <Route path="/admin/productos/agregar" element={<RutaProtegidaAdmin><AgregarProductos recargarProductos={cargarProductos} /></RutaProtegidaAdmin>} />
-        <Route path="/admin/productos/editar/:id" element={<RutaProtegidaAdmin><EditarProductos recargarProductos={cargarProductos} /></RutaProtegidaAdmin>} />
-        <Route path="/admin/usuarios" element={<RutaProtegidaAdmin><ListarU /></RutaProtegidaAdmin>} />
-        <Route path="/admin/usuarios/agregar" element={<RutaProtegidaAdmin><AgregarU /></RutaProtegidaAdmin>} />
-        <Route path="/admin/usuarios/editar/:id" element={<RutaProtegidaAdmin><EditarU /></RutaProtegidaAdmin>} />
+        <Route path="/admin/boletas" element={<RutaProtegidaAdmin><ListarBoletas /></RutaProtegidaAdmin>} />
+
+        {/* Rutas exclusivas de Administrador */}
+        <Route path="/admin/productos/agregar" element={<RutaProtegidaAdmin soloAdmin={true}><AgregarProductos recargarProductos={cargarProductos} /></RutaProtegidaAdmin>} />
+        <Route path="/admin/productos/editar/:id" element={<RutaProtegidaAdmin soloAdmin={true}><EditarProductos recargarProductos={cargarProductos} /></RutaProtegidaAdmin>} />
+        <Route path="/admin/usuarios" element={<RutaProtegidaAdmin soloAdmin={true}><ListarU /></RutaProtegidaAdmin>} />
+        <Route path="/admin/usuarios/agregar" element={<RutaProtegidaAdmin soloAdmin={true}><AgregarU /></RutaProtegidaAdmin>} />
+        <Route path="/admin/usuarios/editar/:id" element={<RutaProtegidaAdmin soloAdmin={true}><EditarU /></RutaProtegidaAdmin>} />
       </Routes>
     );
   }
@@ -128,14 +123,18 @@ function App() {
           <Route path="/" element={<Home agregarAlCarrito={agregarAlCarrito} />} />
           <Route path="/productos" element={<Productos productos={productos} agregarAlCarrito={agregarAlCarrito} />} />
           <Route path="/producto/:id" element={<DetalleProducto productos={productos} agregarAlCarrito={agregarAlCarrito} />} />
-          <Route path="/carrito" element={
-            <Carrito 
-              carrito={carrito} 
-              eliminarDelCarrito={eliminarDelCarrito} 
-              cambiarCantidad={cambiarCantidad} 
-              vaciarCarrito={vaciarCarrito} 
-            />
-          } />
+          <Route
+            path="/carrito"
+            element={
+              <Carrito
+                carrito={carrito}
+                eliminarDelCarrito={eliminarDelCarrito}
+                cambiarCantidad={cambiarCantidad}
+                vaciarCarrito={vaciarCarrito}
+                recargarProductos={cargarProductos}
+              />
+            }
+          />
           <Route path="/confirmacion-pago" element={<ConfirmacionPago />} />
           <Route path="/nosotros" element={<Nosotros />} />
           <Route path="/blogs" element={<Blogs />} />
@@ -145,10 +144,8 @@ function App() {
         </Routes>
       </main>
 
-      {/* NOTIFICACIÓN TOAST Y MÚSICA DE FONDO */}
       <Toast mensaje={toastMsg} visible={toastVisible} />
       <MusicaFondo />
-
       <Footer />
     </div>
   );

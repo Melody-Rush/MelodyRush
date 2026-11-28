@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import api from '../api/axiosConfig';
 import SidebarAdmin from '../components/SidebarAdmin';
 import { regionesComunas } from '../utils/regionesComunas';
 import './css/Admin.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'https://melodyrush.onrender.com';
 
 function AgregarU() {
   const [form, setForm] = useState({
@@ -12,8 +10,7 @@ function AgregarU() {
     nombre: '',
     apellidos: '',
     correo: '',
-    fechaNacimiento: '',
-    telefono: '',
+    rol: 'CLIENTE',
     password: '',
     confirmar: '',
     region: '',
@@ -27,7 +24,6 @@ function AgregarU() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
     if (name === 'region') {
       const reg = regionesComunas.find((item) => item.region === value);
       setComunasDisponibles(reg ? reg.comunas : []);
@@ -42,7 +38,7 @@ function AgregarU() {
     const errs = {};
 
     if (!form.run.trim()) errs.run = 'El RUN es obligatorio.';
-    else if (form.run.trim().length !== 9) errs.run = 'El RUN debe tener 9 caracteres.';
+    else if (form.run.trim().length < 7 || form.run.trim().length > 9) errs.run = 'El RUN debe tener entre 7 y 9 caracteres.';
     else if (form.run.includes('.') || form.run.includes('-')) errs.run = 'Ingrese el RUN sin puntos ni guion.';
 
     if (!form.nombre.trim()) errs.nombre = 'El nombre es obligatorio.';
@@ -58,27 +54,23 @@ function AgregarU() {
     if (form.password !== form.confirmar) errs.confirmar = 'Las contraseñas no coinciden.';
     if (!form.region) errs.region = 'Seleccione una región.';
     if (!form.comuna) errs.comuna = 'Seleccione una comuna.';
-    if (!form.direccion.trim()) errs.direccion = 'La dirección es obligatoria.';
 
     setErrores(errs);
 
     if (Object.keys(errs).length === 0) {
-      // Envío de datos a la base de datos con Axios
-      axios.post(`${API_URL}/api/usuarios/`, form)
-        .then(response => {
+      api.post('/usuarios/', form)
+        .then(() => {
           setMensajeExito('¡Usuario guardado correctamente en la Base de Datos!');
           setForm({
-            run: '', nombre: '', apellidos: '', correo: '', fechaNacimiento: '',
-            telefono: '', password: '', confirmar: '', region: '', comuna: '', direccion: ''
+            run: '', nombre: '', apellidos: '', correo: '', rol: 'CLIENTE',
+            password: '', confirmar: '', region: '', comuna: '', direccion: ''
           });
           setComunasDisponibles([]);
           setTimeout(() => setMensajeExito(''), 4000);
         })
-        .catch(error => {
-          // Captura el detalle del error devuelto por Django
-          const detalleError = error.response ? error.response.data : 'Error de conexión con el servidor';
-          console.error('Error detallado de Django:', detalleError);
-          alert('Django dice: ' + JSON.stringify(detalleError));
+        .catch((error) => {
+          const detalleError = error.response ? error.response.data : 'Error de conexión';
+          alert('Error: ' + JSON.stringify(detalleError));
         });
     }
   };
@@ -110,11 +102,12 @@ function AgregarU() {
             <input type="email" id="correoRegistro" name="correo" placeholder="correo@gmail.com" value={form.correo} onChange={handleChange} className={errores.correo ? 'input-error' : ''} />
             <small className="mserror">{errores.correo}</small>
 
-            <label htmlFor="fechaRegistro">Fecha de Nacimiento</label>
-            <input type="date" id="fechaRegistro" name="fechaNacimiento" value={form.fechaNacimiento} onChange={handleChange} />
-
-            <label htmlFor="telefonoRegistro">Teléfono (opcional)</label>
-            <input type="tel" id="telefonoRegistro" name="telefono" placeholder="+56 9 1234 5678" value={form.telefono} onChange={handleChange} />
+            <label htmlFor="rolRegistro">Rol del Usuario</label>
+            <select id="rolRegistro" name="rol" value={form.rol} onChange={handleChange}>
+              <option value="CLIENTE">Cliente</option>
+              <option value="VENDEDOR">Vendedor</option>
+              <option value="ADMIN">Administrador</option>
+            </select>
 
             <label htmlFor="passwordRegistro">Contraseña</label>
             <input type="password" id="passwordRegistro" name="password" placeholder="••••••••" value={form.password} onChange={handleChange} className={errores.password ? 'input-error' : ''} />
@@ -147,10 +140,6 @@ function AgregarU() {
                 <small className="mserror">{errores.comuna}</small>
               </div>
             </div>
-
-            <label htmlFor="direccionRegistro">Dirección</label>
-            <input type="text" id="direccionRegistro" name="direccion" placeholder="Ej: Calle Arturo Prat #123" value={form.direccion} onChange={handleChange} className={errores.direccion ? 'input-error' : ''} />
-            <small className="mserror">{errores.direccion}</small>
 
             <button type="submit" className="btn-auth">REGISTRAR</button>
 

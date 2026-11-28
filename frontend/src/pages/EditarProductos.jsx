@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api/axiosConfig';
 import SidebarAdmin from '../components/SidebarAdmin';
 import './css/Admin.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'https://melodyrush.onrender.com';
-
 function EditarProductos({ recargarProductos }) {
-  const { id } = useParams(); // Obtiene el ID del producto desde la URL
+  const { id } = useParams();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -18,29 +16,24 @@ function EditarProductos({ recargarProductos }) {
     stock: '',
     description: ''
   });
-
   const [imageFile, setImageFile] = useState(null);
   const [imagenActual, setImagenActual] = useState('');
 
-  // 1. Cargar los datos actuales del producto al entrar a la página
   useEffect(() => {
-    axios.get(`${API_URL}/api/productos/${id}/`)
+    api.get(`/productos/${id}/`)
       .then((res) => {
         const data = res.data;
         setForm({
           code: data.code || '',
-          name: data.name || data.nombre || '',
-          category: data.category || data.categoria || '',
-          price: data.price || data.precio || '',
+          name: data.name || '',
+          category: data.category || '',
+          price: data.price || '',
           stock: data.stock || '',
-          description: data.description || data.descripcion || ''
+          description: data.description || ''
         });
-        setImagenActual(data.image || data.imagen || '');
+        setImagenActual(data.image || '');
       })
-      .catch((err) => {
-        console.error('Error al cargar el producto:', err);
-        alert('No se pudo cargar la información del producto.');
-      });
+      .catch(() => alert('No se pudo cargar la información del producto.'));
   }, [id]);
 
   const handleChange = (e) => {
@@ -51,10 +44,8 @@ function EditarProductos({ recargarProductos }) {
     setImageFile(e.target.files[0]);
   };
 
-  // 2. Enviar los datos actualizados a Django (PUT)
   const handleSubmit = (e) => {
     e.preventDefault();
-
     const formData = new FormData();
     formData.append('code', form.code);
     formData.append('name', form.name);
@@ -62,16 +53,12 @@ function EditarProductos({ recargarProductos }) {
     formData.append('price', form.price);
     formData.append('stock', form.stock);
     formData.append('description', form.description);
-
-    // Solo adjuntamos la imagen si el usuario seleccionó un nuevo archivo
     if (imageFile) {
       formData.append('image', imageFile);
     }
 
-    axios.put(`${API_URL}/api/productos/${id}/`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      }
+    api.put(`/productos/${id}/`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
     })
       .then(() => {
         alert('¡Producto actualizado correctamente!');
@@ -80,8 +67,7 @@ function EditarProductos({ recargarProductos }) {
       })
       .catch((err) => {
         const detalleError = err.response ? err.response.data : 'Error al actualizar el producto';
-        console.error('Error detallado de Django:', detalleError);
-        alert('Django dice: ' + JSON.stringify(detalleError));
+        alert('Error: ' + JSON.stringify(detalleError));
       });
   };
 
@@ -98,7 +84,6 @@ function EditarProductos({ recargarProductos }) {
         <main>
           <div className="card-formulario">
             <form onSubmit={handleSubmit}>
-              
               <div className="grid-2-columnas">
                 <div className="grupo-campo">
                   <label htmlFor="code">Código del Producto *</label>
@@ -150,11 +135,11 @@ function EditarProductos({ recargarProductos }) {
 
               <div className="grupo-campo">
                 <label htmlFor="description">Descripción del Producto</label>
-                <textarea 
-                  id="description" 
-                  name="description" 
-                  rows="4" 
-                  value={form.description} 
+                <textarea
+                  id="description"
+                  name="description"
+                  rows="4"
+                  value={form.description}
                   onChange={handleChange}
                   style={{ width: '100%', padding: '10px', borderRadius: '5px', border: '1px solid #ccc', marginTop: '5px', fontFamily: 'inherit' }}
                 />

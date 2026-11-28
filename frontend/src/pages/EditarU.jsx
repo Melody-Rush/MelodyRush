@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api/axiosConfig';
 import SidebarAdmin from '../components/SidebarAdmin';
 import { regionesComunas } from '../utils/regionesComunas';
 import './css/Admin.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'https://melodyrush.onrender.com';
 
 function EditarU() {
   const { id } = useParams();
@@ -16,37 +14,32 @@ function EditarU() {
     nombre: '',
     apellidos: '',
     correo: '',
-    fechaNacimiento: '',
-    telefono: '',
+    rol: 'CLIENTE',
     password: '',
     confirmar: '',
     region: '',
-    comuna: '',
-    direccion: ''
+    comuna: ''
   });
 
   const [comunasDisponibles, setComunasDisponibles] = useState([]);
   const [errores, setErrores] = useState({});
   const [cargando, setCargando] = useState(true);
 
-  // Cargar datos del usuario desde la base de datos de Django
   useEffect(() => {
     if (id) {
-      axios.get(`${API_URL}/api/usuarios/${id}/`)
-        .then(res => {
+      api.get(`/usuarios/${id}/`)
+        .then((res) => {
           const u = res.data;
           setForm({
             run: u.run || '',
             nombre: u.nombre || '',
             apellidos: u.apellidos || '',
             correo: u.correo || '',
-            fechaNacimiento: u.fechaNacimiento || '',
-            telefono: u.telefono || '',
+            rol: u.rol || 'CLIENTE',
             password: '',
             confirmar: '',
             region: u.region || '',
-            comuna: u.comuna || '',
-            direccion: u.direccion || ''
+            comuna: u.comuna || ''
           });
 
           if (u.region) {
@@ -55,9 +48,8 @@ function EditarU() {
           }
           setCargando(false);
         })
-        .catch(err => {
-          console.error('Error al cargar datos del usuario:', err);
-          alert('No se pudo cargar la información del usuario desde la base de datos.');
+        .catch(() => {
+          alert('No se pudo cargar la información del usuario.');
           navigate('/admin/usuarios');
         });
     }
@@ -65,7 +57,6 @@ function EditarU() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
     if (name === 'region') {
       const reg = regionesComunas.find((item) => item.region === value);
       setComunasDisponibles(reg ? reg.comunas : []);
@@ -95,20 +86,16 @@ function EditarU() {
     if (form.password !== form.confirmar) errs.confirmar = 'Las contraseñas no coinciden.';
     if (!form.region) errs.region = 'Seleccione una región.';
     if (!form.comuna) errs.comuna = 'Seleccione una comuna.';
-    if (!form.direccion.trim()) errs.direccion = 'La dirección es obligatoria.';
 
     setErrores(errs);
 
     if (Object.keys(errs).length === 0) {
-      axios.put(`${API_URL}/api/usuarios/${id}/`, form)
+      api.put(`/usuarios/${id}/`, form)
         .then(() => {
-          alert('¡Usuario actualizado correctamente en la base de datos!');
+          alert('¡Usuario actualizado correctamente!');
           navigate('/admin/usuarios');
         })
-        .catch(err => {
-          console.error('Error al actualizar usuario:', err);
-          alert('Error al guardar los cambios en el servidor.');
-        });
+        .catch(() => alert('Error al guardar los cambios en el servidor.'));
     }
   };
 
@@ -143,11 +130,12 @@ function EditarU() {
             <input type="email" id="correoRegistro" name="correo" value={form.correo} onChange={handleChange} className={errores.correo ? 'input-error' : ''} />
             <small className="mserror">{errores.correo}</small>
 
-            <label htmlFor="fechaRegistro">Fecha de Nacimiento</label>
-            <input type="date" id="fechaRegistro" name="fechaNacimiento" value={form.fechaNacimiento} onChange={handleChange} />
-
-            <label htmlFor="telefonoRegistro">Teléfono (opcional)</label>
-            <input type="tel" id="telefonoRegistro" name="telefono" value={form.telefono} onChange={handleChange} />
+            <label htmlFor="rolRegistro">Rol del Usuario</label>
+            <select id="rolRegistro" name="rol" value={form.rol} onChange={handleChange}>
+              <option value="CLIENTE">Cliente</option>
+              <option value="VENDEDOR">Vendedor</option>
+              <option value="ADMIN">Administrador</option>
+            </select>
 
             <label htmlFor="passwordRegistro">Nueva Contraseña (Opcional)</label>
             <input type="password" id="passwordRegistro" name="password" value={form.password} onChange={handleChange} className={errores.password ? 'input-error' : ''} placeholder="Dejar en blanco para no cambiar" />
@@ -180,10 +168,6 @@ function EditarU() {
                 <small className="mserror">{errores.comuna}</small>
               </div>
             </div>
-
-            <label htmlFor="direccionRegistro">Dirección</label>
-            <input type="text" id="direccionRegistro" name="direccion" value={form.direccion} onChange={handleChange} className={errores.direccion ? 'input-error' : ''} />
-            <small className="mserror">{errores.direccion}</small>
 
             <button type="submit" className="btn-auth">GUARDAR CAMBIOS</button>
           </form>

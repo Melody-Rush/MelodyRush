@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 
 const API_URL = process.env.REACT_APP_API_URL || 'https://melodyrush.onrender.com';
 
-// Monto objetivo para activar el envío gratuito (por ejemplo $45.000 CLP)
 const MONTO_ENVIO_GRATIS = 45000;
 
 function Carrito({ carrito, eliminarDelCarrito, cambiarCantidad, vaciarCarrito }) {
@@ -12,17 +11,11 @@ function Carrito({ carrito, eliminarDelCarrito, cambiarCantidad, vaciarCarrito }
   const navigate = useNavigate();
 
   const total = carrito.reduce((sum, item) => sum + (Number(item.price) * (item.cantidad || 1)), 0);
-
-  // Cálculo de progreso para el envío gratis
   const faltanteEnvio = MONTO_ENVIO_GRATIS - total;
   const porcentajeEnvio = Math.min(100, (total / MONTO_ENVIO_GRATIS) * 100);
-
   const handleProcesarPago = () => {
     if (carrito.length === 0) return;
-
     setProcesando(true);
-
-    // Simulación de 3 segundos de procesamiento
     setTimeout(() => {
       setProcesando(false);
       setPagoExitoso(true);
